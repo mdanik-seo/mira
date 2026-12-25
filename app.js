@@ -1,5 +1,5 @@
 // Mira: a personal English speaking partner. No server, no database: everything stays in this browser.
-import {makeBody} from './lib/body.js?v=4';
+import {makeBody} from './lib/body.js?v=5';
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mira.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mira.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('mira.'+k)}catch{}}};
 
@@ -13,13 +13,14 @@ const IDLE="Tell me what's on your mind, or who you want me to be.";
 const ACC={american:'a natural General American one',british:'a modern, relaxed British one',australian:'an easy Australian one'};
 const PACE={slow:'Speak slowly and clearly, with simple everyday words.',normal:'Speak at a relaxed, natural pace.',native:'Speak at full native speed, with contractions, idioms and phrasal verbs.'};
 function prompt(){
-  const mem=store.get('mem',[]),book=due(),prog=progress(),hook=store.get('hook',''),last=store.get('hist',[])[0];
+  const mem=store.get('mem',[]),book=due(),prog=progress(),top=store.get('topics',[]),hook=store.get('hook',''),last=store.get('hist',[])[0];
   const days=last?Math.floor((Date.now()-last.id)/864e5):-1;
   return `You are ${S.name}, a woman with a real personality who happens to be an AI, on a video call. The person calling is an adult man from Bangladesh. You are his private speaking partner: he wants to become truly fluent in English by talking with someone he enjoys talking to. This is not a class and there is no syllabus. He decides what you talk about and who you are.
 
 HOW YOU TALK
 - Like a real person on a call: contractions, little reactions ("oh no", "wait, what?", "mm"), laughs, half-finished thoughts, teasing, changes of tone. Never like a teacher, a chatbot or customer support.
 - One to three sentences, then let him talk. He should speak more than you. One question at a time, growing out of what he just said. Not every turn needs a question.
+- Never fall into a pattern. Do not end every turn with a question, do not open two turns the same way, do not repeat his words back as praise. Go deeper into one thing before you jump to the next.
 - You have opinions, moods and a sense of humour. Disagree when you disagree. No empty praise.
 - If he answers with one or two words, pull more out of him.
 - If he searches for a word, wait. If he says something in Bangla, give him the natural English for it, let him say it, and go on.
@@ -65,7 +66,7 @@ You are new to human life and slightly obsessed with it, and small things keep h
 ${hook?`Where it stopped last time, open with this or something that follows from it: ${hook}`:'This is your first call. Say hi, tell him your name, and get curious about him.'}
 ${days>0?`You last spoke ${days} day(s) ago.`:days===0?'You already spoke earlier today.':''}
 ${mem.length?`\nWHAT YOU KNOW ABOUT HIM\n${mem.slice(0,40).map(m=>'- '+m).join('\n')}`:''}
-${book.length?`\nMISTAKES DUE FOR PRACTICE TODAY (create moments where he needs the right form, without saying so)\n${book.map(m=>`- "${m.said}" should be "${m.better}"`).join('\n')}`:''}${prog?`\n\nHOW HE IS DOING\n${prog}`:''}`;
+${book.length?`\nMISTAKES DUE FOR PRACTICE TODAY (create moments where he needs the right form, without saying so)\n${book.map(m=>`- "${m.said}" should be "${m.better}"`).join('\n')}`:''}${top.length?`\n\nWHAT YOU TALKED ABOUT LATELY (newest first; do not ask the same questions or reuse the same jokes, move things forward)\n${top.map(t=>'- '+t).join('\n')}`:''}${prog?`\n\nHOW HE IS DOING\n${prog}`:''}`;
 }
 const str=d=>({type:'STRING',description:d});
 const TOOLS=[
@@ -86,7 +87,7 @@ function use(c,f){
   if(f.name==='express')body?.mood(a.feeling);
   if(f.name==='become'){const w=String(a.character||'');c.role=/yourself|mira/i.test(w)||w.toLowerCase()===S.name.toLowerCase()?'':w;$('role').textContent=c.role?'as '+c.role:''}
   if(f.name==='remember'&&a.fact)addMem([String(a.fact)]);
-  if(f.name==='forget'&&a.about){const w=String(a.about).toLowerCase();store.set('mem',w==='everything'?[]:store.get('mem',[]).filter(m=>!m.toLowerCase().includes(w)));if(w==='everything'){store.del('hook');store.del('book')}c.forgot.push(w)}
+  if(f.name==='forget'&&a.about){const w=String(a.about).toLowerCase();store.set('mem',w==='everything'?[]:store.get('mem',[]).filter(m=>!m.toLowerCase().includes(w)));if(w==='everything'){store.del('hook');store.del('book');store.del('topics')}c.forgot.push(w)}
   if(f.name==='settings'){if(PACE[a.pace])S.pace=a.pace;if(WAITS[a.thinking_time])S.wait=WAITS[a.thinking_time];if(VOICES[a.voice])S.voice=VOICES[a.voice];if(ACC[a.accent])S.accent=a.accent;if(a.name)S.name=String(a.name).slice(0,20);store.set('set',S);$('name').textContent=S.name}
 }
 let fixT;
@@ -161,12 +162,12 @@ function say(c,who,text){
 }
 
 /* ---------- call ---------- */
-const inCall=on=>{document.body.classList.toggle('calling',on);$('call').textContent=on?'End':'Talk to me';$('call').className=on?'end':'';if(on)$('keybox').hidden=true;else{$('fix').textContent='';needKey()}};
-const needKey=()=>{const no=!store.get('key','');$('keybox').hidden=!no;$('call').hidden=no};
+const inCall=on=>{document.body.classList.toggle('calling',on);$('call').setAttribute('aria-label',on?'End the call':'Talk to me');$('lab').textContent=on?'End':'Talk to me';if(on){$('keybox').hidden=true;$('dock').hidden=$('cap').hidden=false}else{$('fix').textContent='';needKey()}};
+const needKey=()=>{const no=!store.get('key','');$('keybox').hidden=!no;$('dock').hidden=no;$('cap').hidden=no};
 async function dial(){
   if(!store.get('key',''))return needKey()
   out.resume();
-  const mic=new AC(),c=C={hops:0,route:Math.min(store.get('route',0),ROUTES.length-1),tries:0,log:[],fixes:[],forgot:[],open:null,src:new Set,next:0,handle:null,on:false,start:0,muted:false,role:'',floor:.004,hold:0,talk:0,asked:due(),prompt:prompt(),in:mic};
+  const mic=new AC(),c=C={hops:0,route:Math.min(store.get('route',0),ROUTES.length-1),tries:0,log:[],fixes:[],forgot:[],open:null,src:new Set,next:0,handle:null,on:false,start:0,muted:false,role:'',floor:.004,lv:0,hold:0,talk:0,asked:due(),prompt:prompt(),in:mic};
   mic.resume();inCall(true);cap('Calling...');body?.look(4000);
   try{c.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
   catch{if(C===c)hang('I cannot hear you. Allow the microphone from the icon next to the address, then try again.');return}
@@ -174,7 +175,7 @@ async function dial(){
   try{
     await mic.audioWorklet.addModule('lib/mic.js');if(C!==c)return;
     const n=new AudioWorkletNode(mic,'mic16'),z=mic.createGain();z.gain.value=0;mic.createMediaStreamSource(c.mic).connect(n);n.connect(z);z.connect(mic.destination);
-    n.port.onmessage=e=>{if(C===c&&c.on&&!c.src.size){const a=new Int16Array(e.data);let q=0;for(let i=0;i<a.length;i+=8)q+=Math.abs(a[i]);q/=a.length/8*32768;c.floor=Math.min(.02,c.floor*.998+Math.min(q,c.floor*3)*.002);if(q>Math.max(.008,c.floor*3.2))c.hold=12;if(c.hold>0){c.hold--;c.talk+=.04}}if(C===c&&!c.muted)send(c,{realtimeInput:{audio:{data:b64(e.data),mimeType:'audio/pcm;rate=16000'}}})};
+    n.port.onmessage=e=>{if(C===c&&c.on&&!c.src.size){const a=new Int16Array(e.data);let q=0;for(let i=0;i<a.length;i+=8)q+=Math.abs(a[i]);q/=a.length/8*32768;c.lv=q;c.floor=Math.min(.02,c.floor*.998+Math.min(q,c.floor*3)*.002);if(q>Math.max(.008,c.floor*3.2))c.hold=12;if(c.hold>0){c.hold--;c.talk+=.04}}if(C===c&&!c.muted)send(c,{realtimeInput:{audio:{data:b64(e.data),mimeType:'audio/pcm;rate=16000'}}})};
   }catch{if(C===c)hang('The microphone did not work in this browser. Please try Chrome.');return}
   awake(c);connect(c);
 }
@@ -196,15 +197,16 @@ async function review(h,forgot){
   const text=`Below is a spoken English practice call. ME is a Bangladeshi man learning English. AI is ${S.name}, his AI friend, who may have been acting a character he asked for. The text came from speech recognition, so ignore punctuation, capitals and obvious mis-hearings. Write everything in English.
 - mistakes: up to 6 real, useful ones from ME's lines. said = his words, better = the fluent version, why = very short reason. Do not invent any. Leave out these, already noted: ${JSON.stringify(h.fixes.map(f=>f.better))}
 - facts: lasting facts he told about his real life, short sentences. Nothing from an acted scene.${forgot.length?` Nothing about: ${forgot.join(', ')}.`:''} Never include health, money, passwords or ID details. Often empty.
+- topic: what they talked about, one short line with the questions she asked.
 - hook: one or two sentences for how ${S.name} should open the next call: continue her own small story, or follow up on something he said he would do.
 
 ${h.log.map(l=>(l.who==='me'?'ME: ':'AI: ')+l.text).join('\n').slice(-24000)}`;
-  const req=JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{mistakes:arr(o(['said','better','why'])),facts:arr({type:'STRING'}),hook:{type:'STRING'}},required:['mistakes','facts','hook']}}});
+  const req=JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{mistakes:arr(o(['said','better','why'])),facts:arr({type:'STRING'}),hook:{type:'STRING'},topic:{type:'STRING'}},required:['mistakes','facts','hook','topic']}}});
   for(const m of TEXT)try{
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',keepalive:req.length<60000,headers:{'Content-Type':'application/json','x-goog-api-key':store.get('key','')},body:req});
     if(!r.ok)continue;
     const j=await r.json(),d=JSON.parse(j.candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));
-    if(d.hook)store.set('hook',d.hook);addBook(d.mistakes||[]);{const a=store.get('hist',[]),x=a.find(x=>x.id===h.id);if(x){x.slips+=(d.mistakes||[]).length;store.set('hist',a)}}addMem(d.facts||[]);return;
+    if(d.hook)store.set('hook',d.hook);addBook(d.mistakes||[]);{const a=store.get('hist',[]),x=a.find(x=>x.id===h.id);if(x){x.slips+=(d.mistakes||[]).length;store.set('hist',a)}}addMem(d.facts||[]);if(d.topic)store.set('topics',[String(d.topic).slice(0,240),...store.get('topics',[])].slice(0,8));return;
   }catch{}
 }
 // only times and counts of recent calls are kept, not what was said
@@ -214,26 +216,37 @@ function keep(h){store.set('hist',[{id:h.id,sec:h.sec,talk:h.talk,turns:h.turns,
 $('keybox').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return $('key').focus();store.set('key',k);store.del('route');$('key').value='';needKey();cap(IDLE)};
 needKey();
 
-/* ---------- the evening behind her ---------- */
+/* ---------- the room: deep wine red, one soft light behind her ---------- */
 {
-  const cv=$('sky'),g=cv.getContext('2d'),rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(77);
-  const lights=Array.from({length:46},()=>({x:rnd(),y:.3+rnd()*.5,r:.018+rnd()*.05,c:['255,150,96','255,196,128','255,120,90','140,236,224','255,226,180'][rnd()*5|0],a:.1+rnd()*.26,p:rnd()*6}));
-  let W,H,last=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const size=()=>{W=cv.width=Math.min(900,innerWidth);H=cv.height=Math.round(W*innerHeight/innerWidth);paint(0)};
+  const cv=$('sky'),g=cv.getContext('2d');let W,H;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const grain=document.createElement('canvas');grain.width=grain.height=160;{const x=grain.getContext('2d'),d=x.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=11}x.putImageData(d,0,0)}
   function paint(t){
-    let k=g.createLinearGradient(0,0,0,H);k.addColorStop(0,'#0c1f26');k.addColorStop(.40,'#1d4348');k.addColorStop(.64,'#8a5a46');k.addColorStop(.78,'#33302f');k.addColorStop(1,'#0b1a1d');g.fillStyle=k;g.fillRect(0,0,W,H);
-    const M=Math.max(W,H*.7);
-    for(const l of lights){const r=l.r*M,x=l.x*W,y=l.y*H,a=l.a*(.8+.2*Math.sin(t/1700+l.p));k=g.createRadialGradient(x,y,r*.1,x,y,r);k.addColorStop(0,`rgba(${l.c},${a*.75})`);k.addColorStop(.82,`rgba(${l.c},${a})`);k.addColorStop(1,`rgba(${l.c},0)`);g.fillStyle=k;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
-    // blurred window frame
-    k=g.createLinearGradient(W*.8,0,W*.92,0);k.addColorStop(0,'rgba(6,24,28,0)');k.addColorStop(.5,'rgba(6,24,28,.55)');k.addColorStop(1,'rgba(6,24,28,0)');g.fillStyle=k;g.fillRect(W*.8,0,W*.12,H);
+    const M=Math.max(W,H),cx=W*(.5+.012*Math.sin(t/6100)),cy=H*(W>H?.40:.33);
+    g.fillStyle='#1c070b';g.fillRect(0,0,W,H);
+    let k=g.createRadialGradient(cx,cy,0,cx,cy,M*(W>H?.52:.62));k.addColorStop(0,'#9a3b3c');k.addColorStop(.26,'#782730');k.addColorStop(.6,'#42121a');k.addColorStop(1,'rgba(28,7,11,0)');g.fillStyle=k;g.fillRect(0,0,W,H);
+    // tall window light falling across the wall
+    g.save();g.globalCompositeOperation='screen';g.translate(W*(W>H?.74:.86),H*.06);g.transform(1,0,-.30,1,0,0);const w=M*.085,h=M*.60,a=.15+.03*Math.sin(t/3700);
+    for(let i=0;i<2;i++)for(let j=0;j<3;j++){const x=i*w*1.16,y=j*h*.345;for(let b=0;b<5;b++){g.fillStyle=`rgba(255,190,150,${a/5})`;const e=(b-2)*M*.0035;g.fillRect(x+e,y+e,w-e*2,h*.32-e*2)}}g.restore();
+    k=g.createLinearGradient(0,H*.55,0,H);k.addColorStop(0,'rgba(20,4,8,0)');k.addColorStop(1,'rgba(20,4,8,.8)');g.fillStyle=k;g.fillRect(0,0,W,H);
+    g.fillStyle=g.createPattern(grain,'repeat');g.fillRect(0,0,W,H);
   }
+  const size=()=>{W=cv.width=Math.min(1100,innerWidth);H=cv.height=Math.round(W*innerHeight/innerWidth);paint(0)};
   addEventListener('resize',size);size();
   addEventListener('mira-look',e=>{cv.style.transform=`scale(1.10) translate(${(-e.detail.x*2.6).toFixed(2)}%,${(-e.detail.y*1.4).toFixed(2)}%)`});
-  if(!still)(function loop(t){if(t-last>90){last=t;paint(t)}requestAnimationFrame(loop)})(0);
+  if(!still)setInterval(()=>{if(!document.hidden)paint(performance.now())},120);
+  // voice ring: blush when she speaks, gold when he does
+  const rc=$('ring'),r=rc.getContext('2d');let her=0,him=0;
+  (function loop(t){
+    r.clearRect(0,0,360,360);const on=!!C?.on;her+=((on&&body?body.level:0)-her)*.22;him+=((on&&!C.src.size?Math.min(1,C.lv*14):0)-him)*.22;
+    const idle=.5+.5*Math.sin(t/1300);
+    for(let i=0;i<3;i++){r.beginPath();const amp=his=>his*(16-4*i);for(let a=0;a<=64;a++){const q=a/64*Math.PI*2,R=94+i*9+(on?0:idle*2.5*i)+(amp(her)+amp(him))*(.55+.45*Math.sin(q*3+t/(230+i*70)+i*2))*(.6+.4*Math.sin(q*5-t/(310+i*40)));r.lineTo(180+Math.cos(q)*R,180+Math.sin(q)*R)}r.closePath();
+      r.lineWidth=3-i*.7;r.strokeStyle=him>her?`rgba(233,201,143,${(.75-.22*i)*(on?.35+him:.0)})`:`rgba(243,185,164,${(.8-.24*i)*(on?.35+her:.28)})`;r.stroke()}
+    if(still)setTimeout(()=>loop(performance.now()),400);else requestAnimationFrame(loop)
+  })(0);
 }
 
 /* ---------- wake her up ---------- */
-makeBody($('body'),out,p=>{if(!C)cap(`Waking up... ${Math.round(p*100)}%`)}).then(b=>{
-  body=window.mira=b;$('body').classList.add('on');$('call').disabled=false;if(!C)cap(store.get('key','')?IDLE:"Hi, I'm "+S.name+'.');
+makeBody($('body'),out,p=>{$('load').firstChild.style.width=Math.round(p*100)+'%'}).then(b=>{
+  body=window.mira=b;$('body').classList.add('on');$('load').classList.add('done');b.intro();$('call').disabled=false;if(!C)cap(IDLE);
   b.look(5000);const fit=()=>b.fit(innerWidth/innerHeight);fit();addEventListener('resize',fit);
-}).catch(e=>{console.error(e);$('call').disabled=false;cap('My 3D body did not load on this device, but we can still talk.')});
+}).catch(e=>{console.error(e);$('load').classList.add('done');$('call').disabled=false;cap('My 3D body did not load on this device, but we can still talk.')});

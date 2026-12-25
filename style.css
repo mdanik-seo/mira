@@ -1,34 +1,50 @@
-:root{color-scheme:dark;--deep:#0c2228;--mid:#1d5f5c;--cream:#fff3e6;--coral:#ff8a66;--glow:#7df3e5;--ink:#10282b}
+:root{color-scheme:dark;--night:#1c070b;--wine:#4b151d;--ivory:#f8eee4;--blush:#f3b9a4;--gold:#e9c98f;--ink:#25090e}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--deep);color:var(--cream);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
-h1,h2,h3,p{margin:0}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;min-height:44px}
+body{margin:0;background:var(--night);color:var(--ivory);font:400 17px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 
-#sky,#body,.scrim{position:fixed;inset:0;width:100%;height:100%}
-#body{opacity:0;transition:opacity 1.2s}#body.on{opacity:1}
-#body canvas{display:block}
-.scrim{pointer-events:none;background:linear-gradient(to top,rgba(6,28,32,.94),rgba(6,28,32,.66) 22%,transparent 46%)}
+#sky,#body,.shade{position:fixed;inset:0;width:100%;height:100%}
+#body{opacity:0;transition:opacity 1.8s ease .1s}#body.on{opacity:1}#body canvas{display:block}
+.shade{pointer-events:none;background:linear-gradient(to top,rgba(22,5,8,.96),rgba(22,5,8,.74) 20%,rgba(22,5,8,.18) 42%,transparent 54%)}
 
-header{position:fixed;top:max(18px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left));right:20px;pointer-events:none}
-h1{font-size:32px;line-height:1;font-weight:800}
-#role{font-weight:600;color:var(--glow);overflow-wrap:anywhere}
-main{position:fixed;inset:auto 0 0;padding:0 20px max(26px,env(safe-area-inset-bottom));display:grid;gap:14px;justify-items:center;text-align:center}
-#cap{max-width:42ch;font-size:20px;line-height:1.4;font-weight:600;text-wrap:balance;overflow-wrap:anywhere}
-#cap.me{color:var(--glow)}
-#fix{font-size:21px;line-height:1.3;font-weight:800;color:#ffc2aa;max-width:36ch;text-wrap:balance;transition:opacity .5s}
-#fix:empty{display:none}#fix.go{opacity:0}
-#call{background:var(--coral);color:#2a0f06;font-size:22px;font-weight:800;border-radius:99px;min-height:62px;padding:10px 42px}
-#call:disabled{opacity:.55;cursor:default}
-#call.end{background:rgba(6,28,32,.7);color:var(--cream);font-size:18px;font-weight:600;min-height:50px;padding:8px 30px}
-#keybox{display:grid;gap:12px;max-width:440px;width:100%}
-#keybox div{display:flex;gap:8px}
-#keybox input{flex:1;background:rgba(6,28,32,.85);border:2px solid var(--glow);border-radius:14px;padding:8px 16px;min-height:50px}
-#keybox button{background:var(--cream);color:var(--ink);font-weight:800;border-radius:14px;padding:8px 22px}
-a{color:inherit;font-weight:600;overflow-wrap:anywhere}
-#credit{position:fixed;right:20px;top:max(20px,env(safe-area-inset-top));max-width:200px;font-size:13px;line-height:1.35;text-align:right;color:rgba(255,243,230,.72)}
-.calling #credit{display:none}
+header{position:fixed;top:max(22px,calc(env(safe-area-inset-top) + 8px));left:max(26px,env(safe-area-inset-left));right:26px;display:flex;align-items:baseline;gap:14px;pointer-events:none}
+h1{font:italic 500 38px/1 "Bodoni Moda",Didot,"Bodoni 72",Georgia,serif}
+#role{color:var(--blush);font-weight:500;overflow-wrap:anywhere}
+
+#load{position:fixed;left:26px;top:76px;width:92px;height:2px;background:rgba(248,238,228,.18);overflow:hidden;transition:opacity .8s}
+#load i{display:block;height:100%;width:0;background:var(--blush);transition:width .3s}
+#load.done{opacity:0}
+
+main{position:fixed;inset:auto 0 0;padding:0 22px max(22px,calc(env(safe-area-inset-bottom) + 10px));display:grid;gap:14px;justify-items:center;text-align:center}
+#cap{text-shadow:0 1px 14px rgba(22,5,8,.85),0 0 3px rgba(22,5,8,.5);max-width:38ch;font-size:20px;line-height:1.42;font-weight:500;text-wrap:balance;overflow-wrap:anywhere;min-height:1.42em}
+#cap.me{color:rgba(248,238,228,.66)}
+#fix{background:var(--ivory);color:var(--ink);font-weight:600;font-size:18px;line-height:1.35;padding:10px 20px;border-radius:22px;max-width:min(34ch,100%);text-wrap:balance;box-shadow:0 14px 40px rgba(10,0,3,.45);animation:rise .55s cubic-bezier(.2,.9,.3,1)}
+#fix:empty{display:none}#fix.go{opacity:0;transform:translateY(-6px);transition:.5s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+.dock{position:relative;display:grid;justify-items:center;gap:10px;padding-top:16px}
+#ring{position:absolute;top:-34px;left:50%;width:180px;height:180px;transform:translateX(-50%);pointer-events:none}
+#call{position:relative;width:80px;height:80px;border-radius:50%;background:var(--ivory);color:var(--ink);display:grid;place-items:center;box-shadow:0 18px 50px rgba(10,0,3,.55);transition:transform .25s,background .4s,color .4s}
+#call:hover{transform:scale(1.04)}#call:active{transform:scale(.96)}
+#call:disabled{opacity:.35;cursor:default;transform:none}
+#call svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#call .mic rect{fill:currentColor;stroke:none}#call .down{fill:currentColor;stroke:none;display:none}
+.calling #call{background:#a92c36;color:var(--ivory)}
+.calling #call .mic{display:none}.calling #call .down{display:block}
+#lab{font-weight:500;color:rgba(248,238,228,.82)}
+
+#keybox{width:min(440px,100%);display:grid;gap:12px;text-align:left;background:rgba(40,10,16,.72);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border-radius:28px;padding:26px 24px 24px;box-shadow:0 24px 70px rgba(10,0,3,.5)}
+#keybox h2{font:italic 500 30px/1.1 "Bodoni Moda",Didot,Georgia,serif}
+#keybox p{color:rgba(248,238,228,.84);font-size:16px}
+#keybox div{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+#keybox input{flex:1 1 190px;min-height:52px;border-radius:26px;border:1.5px solid rgba(248,238,228,.42);background:rgba(20,4,8,.55);padding:8px 20px}
+#keybox input::placeholder{color:rgba(248,238,228,.62)}
+#keybox button{flex:0 0 auto;min-height:52px;border-radius:26px;background:var(--ivory);color:var(--ink);font-weight:600;padding:8px 26px}
+a{color:var(--ivory);font-weight:600;text-underline-offset:3px}
+@media(max-height:620px){#cap{font-size:17px}#call{width:64px;height:64px}#ring{top:-42px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
