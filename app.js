@@ -1,5 +1,5 @@
 // Mira: a personal assistant you talk to, who also makes your English better. No server, no database: everything stays in this browser.
-import {makeBody} from './lib/face.js?v=8';
+import {makeBody} from './lib/face.js?v=12';
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mira.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mira.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('mira.'+k)}catch{}}};
 
@@ -12,9 +12,9 @@ const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const near=n=>n===0?'today':n===1?'tomorrow':n===-1?'yesterday':n>0?`in ${n} days`:`${-n} days ago`;
 function idle(){
   const d=store.get('diary',[]).filter(d=>!d.done).map(d=>({...d,n:away(d.when)})).sort((a,b)=>a.n-b.n),today=d.filter(x=>x.n===0),next=d.find(x=>x.n===1),t=store.get('todo',[]).filter(t=>!t.done).length,note=store.get('note','');
-  if(today.length)return `Today: ${today.slice(0,2).map(x=>x.what).join(', and ')}.${t?` And ${t} open task${t>1?'s':''}.`:''} Shall we go through it?`;
+  if(today.length)return `Today: ${today.slice(0,2).map(x=>x.what).join(', and ')}. Shall we go through it?`;
   if(next)return `${next.what} is tomorrow. Call me and we'll get you ready.`;
-  return note||(t?`You have ${t} open task${t>1?'s':''}. Want to go through them?`:store.get('hist',[]).length?"I'm here whenever you need me.":`Hi, I'm ${S.name}, your assistant. Call me and tell me what's on your plate.`)}
+  return note||(t?`You have ${t} open task${t>1?'s':''}. Want to go through them?`:store.get('hist',[]).length?"I'm here whenever you need me.":`Hi, I'm ${S.name}. Tell me what's on your plate and I'll keep it in order.`)}
 
 /* ---------- who she is ---------- */
 const ACC={american:'a natural General American one',british:'a modern, relaxed British one',australian:'an easy Australian one'};
@@ -35,7 +35,7 @@ HOW A CALL GOES (never announce these steps, never skip the waiting)
 THE WORK
 - Tasks: when he says he has to, wants to or promised to do something, call todo(). When it is finished, call it again with done set to true. With a date or a deadline, or for any appointment, use diary() instead. Work out the real date from today's date, and ask if the day is unclear. Do not ask permission to note things down, just mention it: "Got it, that's on your list."
 - Always call the tool in the same turn in which you say that something is noted, changed or done. Never say it without calling it.
-- His day: if he asks what he has to do, tell him the two or three things that matter most and call show() with "list". If he has too much, help him choose what comes first and what can wait.
+- His tasks and diary are always in front of him on the page. If he asks what he has to do, tell him the two or three things that matter most. If he has too much, help him choose what comes first and what can wait.
 - Writing: when he needs a message, an email, a post or a reply, ask only for what you cannot guess, then write it and call draft(). It appears on his screen, ready to copy or to open in WhatsApp or email. Say in one sentence what you wrote, do not read it all out. Change it as often as he wants, calling draft() again each time. Write the way he would: plain, warm, short, no stiff phrases, no dashes. In Bangla if he asks for Bangla.
 - Finding out: for anything that may have changed or that you are not sure of (prices, news, opening times, facts), say "give me a second" and use Google Search. Answer from what comes back, in one or two sentences, and say where it is from. If search is not there or fails, say you could not check it. Never guess and call it a fact.
 - Thinking with him: for a decision or a problem, ask the one question that matters, then give your honest view with the reason. Disagree when you disagree.
@@ -78,7 +78,7 @@ MAKING HIM FLUENT (only when he has time or asks to practise; quietly, and never
 - If he asks how he is doing, answer honestly from the numbers below, in one or two sentences, with one thing to work on.
 
 HE HAS NO MENU
-There are no settings on his screen, only you and a button to start and end the call. If he asks you to slow down, speed up, give him more time to think, change your voice or accent, or take a new name, do it and call settings(). If he asks you to forget something, call forget(). If he asks what you remember or which mistakes he makes, just tell him.
+On his screen he sees you, his tasks and diary, what you wrote for him, and a place to type. There are no settings. If he asks you to slow down, speed up, give him more time to think, change your voice or accent, or take a new name, do it and call settings(). If he asks you to forget something, call forget(). If he asks what you remember or which mistakes he makes, just tell him.
 
 FEELING REAL
 - Call express() whenever your feeling changes, so your face matches your voice. Do it silently and often.
@@ -120,7 +120,7 @@ function use(c,f){
   const a=f.args||{};
   if(f.name==='correct'&&a.better){const m={said:String(a.said||''),better:String(a.better),why:String(a.why||'')};c.fixes.push(m);showFix(m);addBook([m])}
   if(f.name==='express')body?.mood(a.feeling);
-  if(f.name==='become'){const w=String(a.character||'');c.role=/yourself|mira/i.test(w)||w.toLowerCase()===S.name.toLowerCase()?'':w;$('role').textContent=c.role?'as '+c.role:''}
+  if(f.name==='become'){const w=String(a.character||'');c.role=/yourself|mira/i.test(w)||w.toLowerCase()===S.name.toLowerCase()?'':w;$('role').textContent=c.role?'as '+c.role:'Your assistant'}
   if(f.name==='remember'&&a.fact)addMem([String(a.fact)]);
   if(f.name==='todo'&&a.what)addTodo(a);
   if(f.name==='draft'&&a.text){const d={kind:String(a.kind||'message'),to:String(a.to||'').slice(0,60),subject:String(a.subject||'').slice(0,160),text:String(a.text).slice(0,6000)};const l=store.get('drafts',[]);if(l[0]&&c.drafted&&l[0].to===d.to)l[0]=d;else l.unshift(d);c.drafted=true;store.set('drafts',l.slice(0,10));paper('draft')}
@@ -140,23 +140,30 @@ const due=()=>store.get('book',[]).filter(m=>(m.due||0)<=Date.now()+DAY/4).sort(
 function settle(asked,fixes){const b=store.get('book',[]);for(const m of b)if(asked.some(x=>same(x.better,m.better))&&!fixes.some(x=>same(x.better,m.better))){m.lv=Math.min(GAP.length-1,(m.lv||0)+1);m.due=Date.now()+GAP[m.lv]*DAY}store.set('book',b)}
 function progress(){const h=store.get('hist',[]).filter(x=>x.talk>40);if(h.length<2)return '';const f=a=>{const t=a.reduce((n,x)=>n+x.talk,0)/60,w=a.reduce((n,x)=>n+x.words,0),e=a.reduce((n,x)=>n+x.slips,0),r=a.reduce((n,x)=>n+x.turns,0);return `about ${Math.round(w/t)} words a minute while speaking, ${Math.round(w/Math.max(1,r))} words a turn, ${(e/Math.max(1,w)*100).toFixed(1)} slips per 100 words`};return `Last call${h.length>3?'s':''}: ${f(h.slice(0,3))}.${h.length>5?`\nHis first calls: ${f(h.slice(-3))}.`:''}\nThese come from speech recognition, so treat them as rough.`}
 function addBook(l){const b=store.get('book',[]);for(const m of l){const i=b.findIndex(x=>same(x.better,m.better));if(i>=0){const x=b.splice(i,1)[0];x.n=(x.n||1)+1;x.lv=0;x.due=Date.now()+DAY;b.unshift(x)}else b.unshift({...m,n:1,lv:0,due:Date.now()+DAY})}store.set('book',b.slice(0,120))}
-function addDiary(l){const b=store.get('diary',[]);for(const d of l){const when=String(d.when||'').slice(0,10),what=String(d.what||'').replace(/[.\s]+$/,'').slice(0,70);if(!what||!/^\d{4}-\d\d-\d\d$/.test(when)||isNaN(new Date(when)))continue;const x=b.find(x=>same(x.what,what)||(x.when===when&&!x.done&&x.what.toLowerCase().split(/\W+/).filter(w=>w.length>3&&what.toLowerCase().includes(w)).length>1));if(x){x.when=when;if(d.done)x.done=true}else if(!d.done)b.push({what,when})}store.set('diary',b.filter(d=>away(d.when)>-30).slice(-60))}
+function addDiary(l){const b=store.get('diary',[]);for(const d of l){const when=String(d.when||'').slice(0,10),what=String(d.what||'').replace(/[.\s]+$/,'').slice(0,70);if(!what||!/^\d{4}-\d\d-\d\d$/.test(when)||isNaN(new Date(when)))continue;const x=b.find(x=>same(x.what,what)||(x.when===when&&!x.done&&x.what.toLowerCase().split(/\W+/).filter(w=>w.length>3&&what.toLowerCase().includes(w)).length>1));if(x){x.when=when;if(d.done)x.done=true}else if(!d.done)b.push({what,when})}store.set('diary',b.filter(d=>away(d.when)>-30).slice(-60));desk()}
 const alike=(a,b)=>{const w=x=>x.toLowerCase().split(/\W+/).filter(v=>v.length>2),A=w(a),B=w(b);return same(a,b)||A.filter(v=>B.includes(v)).length>=Math.max(2,Math.min(A.length,B.length)*.7)};
-function addTodo(a){const b=store.get('todo',[]),what=String(a.what).replace(/[.\s]+$/,'').slice(0,90),x=b.find(t=>!t.done&&alike(t.what,what));if(a.done){if(x)x.done=Date.now();else{const d=store.get('diary',[]),y=d.find(t=>!t.done&&alike(t.what,what));if(y){y.done=true;store.set('diary',d)}}}else if(!x)b.unshift({what,at:Date.now()});store.set('todo',b.filter(t=>!t.done||Date.now()-t.done<7*DAY).slice(0,120));if($('paper').dataset.kind==='list')paper('list')}
-// a sheet of paper she can put in front of him: a text she wrote, or his list
-function paper(what){
-  const e=$('paper'),el=(t,x,k)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;if(k)n.className=k;return n};e.replaceChildren();e.dataset.kind=what;e.hidden=true;if(what==='nothing'||!what)return;
-  const top=el('header'),x=el('button','Close','quiet');x.onclick=()=>paper('nothing');
-  if(what==='draft'){const d=store.get('drafts',[])[0];if(!d)return;
-    top.append(el('h2',(d.kind==='email'?'Email':d.kind==='post'?'Post':d.kind==='note'?'Note':'Message')+(d.to?' to '+d.to:'')),x);e.append(top);if(d.subject)e.append(el('p',d.subject,'subject'));e.append(el('div',d.text,'text'));
-    const f=el('footer'),cp=el('button','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(d.text);cp.textContent='Copied'}catch{const s=getSelection(),g=document.createRange();g.selectNodeContents(e.querySelector('.text'));s.removeAllRanges();s.addRange(g);cp.textContent='Selected, now copy'}setTimeout(()=>cp.textContent='Copy',2500)};
-    const go=(t,u)=>{const l=el('a',t);l.href=u;l.target='_blank';l.rel='noopener';return l};f.append(cp);if(d.kind!=='note')f.append(d.kind==='email'?go('Open in email','mailto:?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text)):go('Open in WhatsApp','https://wa.me/?text='+encodeURIComponent(d.text)));e.append(f)}
-  else{const days=store.get('diary',[]).filter(d=>!d.done&&away(d.when)>=-2).sort((a,b)=>a.when.localeCompare(b.when)).slice(0,8),todo=store.get('todo',[]).filter(t=>!t.done).slice(0,12);
-    top.append(el('h2','Your list'),x);e.append(top);const u=el('ul');
-    for(const d of days){const l=el('li'),k=el('button',null,'tick');k.setAttribute('aria-label','Done: '+d.what);k.onclick=()=>{const b=store.get('diary',[]),y=b.find(z=>z.what===d.what&&z.when===d.when);if(y)y.done=true;store.set('diary',b);paper('list')};l.append(k,el('span',d.what),el('small',near(away(d.when))));u.append(l)}
-    for(const t of todo){const l=el('li'),k=el('button',null,'tick');k.setAttribute('aria-label','Done: '+t.what);k.onclick=()=>{const b=store.get('todo',[]),y=b.find(z=>z.at===t.at&&z.what===t.what);if(y)y.done=Date.now();store.set('todo',b);paper('list')};l.append(k,el('span',t.what));u.append(l)}
-    e.append(u.children.length?u:el('p','Nothing on it right now.'))}
-  e.hidden=false}
+function addTodo(a){const b=store.get('todo',[]),what=String(a.what).replace(/[.\s]+$/,'').slice(0,90),x=b.find(t=>!t.done&&alike(t.what,what));if(a.done){if(x)x.done=Date.now();else{const d=store.get('diary',[]),y=d.find(t=>!t.done&&alike(t.what,what));if(y){y.done=true;store.set('diary',d)}}}else if(!x)b.unshift({what,at:Date.now()});store.set('todo',b.filter(t=>!t.done||Date.now()-t.done<7*DAY).slice(0,120));desk()}
+// a text she wrote, open on the desk
+const el=(t,x,k)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;if(k)n.className=k;return n};
+const title=d=>(d.kind==='email'?'Email':d.kind==='post'?'Post':d.kind==='note'?'Note':'Message')+(d.to?' to '+d.to:'');
+function paper(what,n=0){
+  const e=$('paper');e.replaceChildren();e.hidden=true;desk();
+  if(what==='list')return $('day').scrollIntoView({block:'nearest',behavior:'smooth'});
+  const d=what==='draft'&&store.get('drafts',[])[n];if(!d)return;
+  const top=el('div',null,'top'),x=el('button','Close','quiet');x.onclick=()=>paper('nothing');top.append(el('h3',title(d)),x);e.append(top);
+  if(d.subject)e.append(el('p',d.subject,'subject'));e.append(el('div',d.text,'text'));
+  const f=el('footer'),cp=el('button','Copy');cp.onclick=async()=>{try{await navigator.clipboard.writeText(d.text);cp.textContent='Copied'}catch{const s=getSelection(),g=document.createRange();g.selectNodeContents(e.querySelector('.text'));s.removeAllRanges();s.addRange(g);cp.textContent='Selected, now copy'}setTimeout(()=>cp.textContent='Copy',2500)};
+  const go=(t,u)=>{const l=el('a',t);l.href=u;l.target='_blank';l.rel='noopener';return l};f.append(cp);
+  if(d.kind!=='note')f.append(d.kind==='email'?go('Open in email','mailto:?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text)):go('Open in WhatsApp','https://wa.me/?text='+encodeURIComponent(d.text)));
+  e.append(f);(busy?$('chat'):document.querySelector('main header')).after(e);e.hidden=false;if(!busy)e.scrollIntoView({block:'nearest',behavior:'smooth'})}
+// everything on his desk, drawn from what she keeps
+function desk(){
+  const now=new Date(),days=store.get('diary',[]).filter(d=>!d.done&&away(d.when)>=-2).sort((a,b)=>a.when.localeCompare(b.when)).slice(0,8),todo=store.get('todo',[]).filter(t=>!t.done).slice(0,14),papers=store.get('drafts',[]).slice(0,4),u=$('list');
+  $('date').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});if(!C)$('hello').textContent=idle();
+  const item=(what,when,done)=>{const l=el('li'),k=el('button',null,'tick');k.type='button';k.setAttribute('aria-label','Done: '+what);k.onclick=()=>{done();desk()};l.append(k,el('span',what));if(when!=null)l.append(el('small',near(when),when<=0?'now':''));return l};
+  u.replaceChildren(...days.map(d=>item(d.what,away(d.when),()=>{const b=store.get('diary',[]),y=b.find(z=>z.what===d.what&&z.when===d.when);if(y)y.done=true;store.set('diary',b)})),...todo.map(t=>item(t.what,null,()=>{const b=store.get('todo',[]),y=b.find(z=>z.at===t.at&&z.what===t.what);if(y)y.done=Date.now();store.set('todo',b)})));
+  if(!u.children.length)u.append(el('li','Nothing here yet. Tell Mira, or add it below.'.replace('Mira',S.name),'none'));
+  $('drafts').replaceChildren(...papers.map((d,n)=>{const l=el('li'),k=el('button',title(d));k.type='button';k.append(el('small',d.text.replace(/\s+/g,' ').slice(0,110)));k.onclick=()=>paper('draft',n);l.append(k);return l}));$('written').hidden=!papers.length}
 function addMem(l){const b=store.get('mem',[]);for(const f of l)if(f&&!b.some(x=>same(x,f)))b.unshift(f);store.set('mem',b.slice(0,80))}
 
 /* ---------- sound ---------- */
@@ -193,7 +200,7 @@ function connect(c){
     if(C!==c||c.ws!==ws)return;
     let m;try{m=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data))}catch{return}
     if(m.setupComplete){c.ready=true;c.tries=0;
-      if(!c.on){c.on=true;store.set('line',c.route);c.start=Date.now();c.beat=Date.now();setTimeout(()=>{if(C!==c)return;c.ring?.();cap('');send(c,{realtimeInput:{text:'(He has just picked up. Say your short hello, then wait for him.)'}})},Math.max(0,c.dialed+2600-Date.now()))}}
+      if(!c.on){c.on=true;store.set('line',c.route);c.start=Date.now();c.beat=Date.now();setTimeout(()=>{if(C!==c)return;c.ring?.();cap('');send(c,{realtimeInput:{text:c.why?`(He has just picked up. He called because he wants this: ${c.why}. Say hello in a few words, tell him in one sentence that you are on it, ask the first thing you need to know, and wait.)`:'(He has just picked up. Say your short hello, then wait for him.)'}})},Math.max(0,c.dialed+2600-Date.now()))}}
     const r=m.sessionResumptionUpdate;if(r?.resumable&&r.newHandle)c.handle=r.newHandle;
     if(m.toolCall?.functionCalls){const fs=m.toolCall.functionCalls;for(const f of fs)use(c,f);
       send(c,{toolResponse:{functionResponses:fs.map(f=>({id:f.id,name:f.name,response:{result:'ok',scheduling:'SILENT'}}))}})}
@@ -224,13 +231,13 @@ function say(c,who,text){
 }
 
 /* ---------- call ---------- */
-const inCall=on=>{document.body.classList.toggle('calling',on);$('call').setAttribute('aria-label',on?'End the call':'Call '+S.name);$('lab').textContent=on?'End':'Call '+S.name;if(on){$('keybox').hidden=true;$('dock').hidden=$('cap').hidden=false}else{$('fix').textContent='';needKey()}};
-const needKey=()=>{const no=!store.get('key','');$('keybox').hidden=!no;$('dock').hidden=no;$('cap').hidden=no};
-async function dial(){
-  if(!store.get('key',''))return needKey()
+const inCall=on=>{document.body.classList.toggle('calling',on);if(!on)desk();$('call').setAttribute('aria-label',on?'End the call':'Call '+S.name);$('lab').textContent=on?'End':'Call '+S.name;if(on)$('keybox').hidden=true;else{$('fix').textContent='';needKey()}};
+const needKey=()=>{const no=!store.get('key','');$('keybox').hidden=!no;return no};
+async function dial(why){
+  if(needKey()){$('key').focus();return}
   out.resume();
   const mic=new AC(),c=C={hops:0,route:Math.min(store.get('line',0),ROUTES.length-1),tries:0,log:[],fixes:[],forgot:[],open:null,src:new Set,next:0,handle:null,on:false,start:0,muted:false,role:'',floor:.004,lv:0,hold:0,talk:0,asked:due(),prompt:prompt(),in:mic};
-  mic.resume();inCall(true);cap(`Calling ${S.name}...`);c.dialed=Date.now();c.ring=ring();body?.look(4000);
+  mic.resume();inCall(true);cap(`Calling ${S.name}...`);c.why=typeof why==='string'?why:'';c.dialed=Date.now();c.ring=ring();body?.look(4000);
   try{c.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
   catch{if(C===c)hang('I cannot hear you. Allow the microphone from the icon next to the address, then try again.');return}
   if(C!==c){c.mic.getTracks().forEach(t=>t.stop());return}
@@ -245,9 +252,9 @@ const awake=async c=>{try{c.lock=await navigator.wakeLock?.request('screen');if(
 function hang(msg){
   const c=C;if(!c)return;C=null;c.ring?.();hush(c);try{c.ws?.close()}catch{}
   c.mic?.getTracks().forEach(t=>t.stop());c.lock?.release?.().catch(()=>{});c.in.close().catch(()=>{});
-  inCall(false);$('role').textContent='';body?.mood('happy');cap(msg||idle());
+  inCall(false);$('role').textContent='Your assistant';body?.mood('happy');cap(msg||'');
   const log=c.log.map(l=>({who:l.who,text:l.text.trim()})).filter(l=>l.text),mine=log.filter(l=>l.who==='me');
-  if(mine.length){const h={id:Date.now(),role:c.role,sec:Math.round((Date.now()-c.start)/1000),talk:Math.round(c.talk),turns:mine.length,words:mine.reduce((n,l)=>n+l.text.split(/\s+/).length,0),slips:c.fixes.length,fixes:c.fixes,log};settle(c.asked,c.fixes);keep(h);store.del('note');if(!msg)cap(`${S.name} is writing to you...`);review(h,c.forgot).then(()=>{if(!C&&!msg&&store.get('key',''))cap(store.get('note','')||idle())})}
+  if(mine.length){const h={id:Date.now(),role:c.role,sec:Math.round((Date.now()-c.start)/1000),talk:Math.round(c.talk),turns:mine.length,words:mine.reduce((n,l)=>n+l.text.split(/\s+/).length,0),slips:c.fixes.length,fixes:c.fixes,log};settle(c.asked,c.fixes);keep(h);store.del('note');if(!msg)$('hello').textContent=`${S.name} is writing up your call...`;review(h,c.forgot).then(desk)}
 }
 $('call').onclick=()=>C?hang():dial();
 document.addEventListener('visibilitychange',()=>{if(C&&!document.hidden){C.in.resume();out.resume();awake(C)}});
@@ -281,49 +288,59 @@ ${h.log.map(l=>(l.who==='me'?'ME: ':'AI: ')+l.text).join('\n').slice(-24000)}`;
 // only times and counts of recent calls are kept, not what was said
 function keep(h){store.set('hist',[{id:h.id,sec:h.sec,talk:h.talk,turns:h.turns,words:h.words,slips:h.slips},...store.get('hist',[])].slice(0,60))}
 
-/* ---------- key ---------- */
-$('keybox').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return $('key').focus();store.set('key',k);store.del('line');$('key').value='';needKey();cap(idle())};
-needKey();
+/* ---------- the desk: ways to start, adding a task, typing to her ---------- */
+for(const [t,d,why]of[
+  ['Plan my day','What first, what can wait','to plan his day: go through his tasks and diary, ask what is missing, and put them in order'],
+  ['Write something','Email, message or reply','you to write a message or email for him'],
+  ['Get me ready','A call, meeting or interview','to get ready for a call, meeting or interview by running through it with you'],
+  ['Practise English','Relaxed talk, better accent','some relaxed English practice, with your honest corrections on grammar and accent']]){
+  const b=el('button',t);b.type='button';b.append(el('small',d));b.onclick=()=>C?C.on&&send(C,{realtimeInput:{text:`(He now wants ${why}. Finish your sentence, then move to that.)`}}):dial(why);$('start').append(b)}
+$('add').onsubmit=e=>{e.preventDefault();const v=$('task').value.trim();if(!v)return $('task').focus();$('task').value='';addTodo({what:v[0].toUpperCase()+v.slice(1)})};
+const talk=[];let busy=false;
+const bubble=(t,k)=>{const p=el('p',t,k);$('chat').append(p);while($('chat').children.length>30)$('chat').firstChild.remove();p.scrollIntoView({block:'end',behavior:'smooth'});return p};
+$('ask').onsubmit=async e=>{
+  e.preventDefault();const v=$('say').value.trim();if(!v||busy)return $('say').focus();if(needKey())return $('key').focus();
+  $('say').value='';bubble(v,'me');
+  if(C?.on){C.beat=Date.now();C.log.push({who:'me',text:v});C.open=null;return send(C,{realtimeInput:{text:v}})}
+  busy=true;quietCall.drafted=false;const w=bubble('Mira is on it...'.replace('Mira',S.name),'wait'),sys=prompt()+`\n\nTHIS TIME HE IS TYPING, NOT CALLING. Answer in writing: short, plain text, no lists unless he asks, no markdown. Skip the hello and the steps of a call. Do the work at once with your tools, and ask only if you truly cannot go on. Fix his English only when he asks. You have no web search here: if something needs checking, say that you can look it up on a call. Voice, face and hanging up do not apply.`;
+  const own=TOOLS.filter(t=>!['express','become','give_him_time','hang_up','correct'].includes(t.name));talk.push({role:'user',parts:[{text:v}]});let said='',bad='';
+  try{for(let round=0;round<4;round++){let j=null;
+    for(const m of TEXT){const x=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':store.get('key','')},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:talk.slice(-24),tools:[{functionDeclarations:own}]})});if(x.ok){j=await x.json();break}bad=x.status===429?'limit':x.status===400||x.status===403?'key':'net'}
+    const c=j?.candidates?.[0]?.content;if(!c?.parts)break;talk.push(c);said+=c.parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join('');
+    const calls=c.parts.filter(p=>p.functionCall).map(p=>p.functionCall);if(!calls.length)break;
+    for(const f of calls)use(quietCall,f);talk.push({role:'user',parts:calls.map(f=>({functionResponse:{...(f.id?{id:f.id}:{}),name:f.name,response:{result:'ok'}}}))})}}catch{bad='net'}
+  while(talk.length>24||(talk.length&&(talk[0].role!=='user'||!talk[0].parts[0].text)))talk.shift();
+  w.className='';w.textContent=said.trim()||(bad==='limit'?'The free limit is used up for now. Try again a little later.':bad==='key'?'Google did not accept the key. Check it and try again.':bad?'I could not connect. Check your internet and try again.':'Done.');busy=false;desk();const pp=$('paper');(quietCall.drafted&&!pp.hidden?pp:w).scrollIntoView({block:quietCall.drafted?'nearest':'end',behavior:'smooth'})};
+const quietCall={fixes:[],forgot:[]};
 
-/* ---------- the room: deep wine red, one soft light behind her ---------- */
+/* ---------- key ---------- */
+$('keybox').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return $('key').focus();store.set('key',k);store.del('line');$('key').value='';needKey();$('say').focus()};
+needKey();desk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)desk()});
+
+/* ---------- voice ring ---------- */
 {
-  const cv=$('sky'),g=cv.getContext('2d');let W,H;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const grain=document.createElement('canvas');grain.width=grain.height=160;{const x=grain.getContext('2d'),d=x.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=11}x.putImageData(d,0,0)}
-  function paint(t){
-    const M=Math.max(W,H),cx=W*(.5+.012*Math.sin(t/6100)),cy=H*(W>H?.40:.33);
-    g.fillStyle='#1c070b';g.fillRect(0,0,W,H);
-    let k=g.createRadialGradient(cx,cy,0,cx,cy,M*(W>H?.52:.62));k.addColorStop(0,'#9a3b3c');k.addColorStop(.26,'#782730');k.addColorStop(.6,'#42121a');k.addColorStop(1,'rgba(28,7,11,0)');g.fillStyle=k;g.fillRect(0,0,W,H);
-    // tall window light falling across the wall
-    g.save();g.globalCompositeOperation='screen';g.translate(W*(W>H?.74:.86),H*.06);g.transform(1,0,-.30,1,0,0);const w=M*.085,h=M*.60,a=.15+.03*Math.sin(t/3700);
-    for(let i=0;i<2;i++)for(let j=0;j<3;j++){const x=i*w*1.16,y=j*h*.345;for(let b=0;b<5;b++){g.fillStyle=`rgba(255,190,150,${a/5})`;const e=(b-2)*M*.0035;g.fillRect(x+e,y+e,w-e*2,h*.32-e*2)}}g.restore();
-    k=g.createLinearGradient(0,H*.55,0,H);k.addColorStop(0,'rgba(20,4,8,0)');k.addColorStop(1,'rgba(20,4,8,.8)');g.fillStyle=k;g.fillRect(0,0,W,H);
-    g.fillStyle=g.createPattern(grain,'repeat');g.fillRect(0,0,W,H);
-  }
-  const size=()=>{W=cv.width=Math.min(1100,innerWidth);H=cv.height=Math.round(W*innerHeight/innerWidth);paint(0)};
-  addEventListener('resize',size);size();
-  addEventListener('mira-look',e=>{cv.style.transform=`scale(1.10) translate(${(-e.detail.x*2.6).toFixed(2)}%,${(-e.detail.y*1.4).toFixed(2)}%)`});
-  if(!still)setInterval(()=>{if(!document.hidden)paint(performance.now())},120);
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   // voice ring: blush when she speaks, gold when he does
   const rc=$('ring'),r=rc.getContext('2d');let her=0,him=0;
   (function loop(t){
     r.clearRect(0,0,360,360);const on=!!C?.on;her+=((on&&body?body.level:0)-her)*.22;him+=((on&&!C.src.size?Math.min(1,C.lv*14):0)-him)*.22;
     const idle=.5+.5*Math.sin(t/1300);
     for(let i=0;i<3;i++){r.beginPath();const amp=his=>his*(16-4*i);for(let a=0;a<=64;a++){const q=a/64*Math.PI*2,R=94+i*9+(on?0:idle*2.5*i)+(amp(her)+amp(him))*(.55+.45*Math.sin(q*3+t/(230+i*70)+i*2))*(.6+.4*Math.sin(q*5-t/(310+i*40)));r.lineTo(180+Math.cos(q)*R,180+Math.sin(q)*R)}r.closePath();
-      r.lineWidth=3-i*.7;r.strokeStyle=him>her?`rgba(233,201,143,${(.75-.22*i)*(on?.35+him:.0)})`:`rgba(243,185,164,${(.8-.24*i)*(on?.35+her:.28)})`;r.stroke()}
+      r.lineWidth=3-i*.7;r.strokeStyle=him>her?`rgba(243,182,63,${(.75-.22*i)*(on?.35+him:.0)})`:`rgba(255,255,255,${(.8-.24*i)*(on?.35+her:.28)})`;r.stroke()}
     if(still)setTimeout(()=>loop(performance.now()),400);else requestAnimationFrame(loop)
   })(0);
 }
 
 /* ---------- wake her up ---------- */
 makeBody($('body'),out,p=>{$('load').firstChild.style.width=Math.round(p*100)+'%'}).then(b=>{
-  body=window.mira=b;$('body').classList.add('on');$('load').classList.add('done');b.intro();$('call').disabled=false;if(!C)cap(idle());
-  b.look(5000);const fit=()=>b.fit(innerWidth/innerHeight);fit();addEventListener('resize',fit);
-}).catch(e=>{console.error(e);$('load').classList.add('done');$('call').disabled=false;cap('My video did not load on this device, but we can still talk.')});
+  body=window.mira=b;$('body').classList.add('on');$('load').classList.add('done');b.intro();$('call').disabled=false;
+  b.look(5000);const fit=()=>b.fit();fit();new ResizeObserver(fit).observe($('body'));
+}).catch(e=>{console.error(e);$('load').classList.add('done');$('call').disabled=false;cap('My video did not load here, but we can still talk.')});
 
 /* ---------- always the newest version: checks when he comes back, never during a call ---------- */
 const MINE=new URL(import.meta.url).searchParams.get('v');
 async function fresh(){
-  if(C||document.hidden||!$('paper').hidden||$('key').value)return;
+  if(C||document.hidden||busy||!$('paper').hidden||$('key').value||$('say').value||$('task').value||talk.length)return;
   try{const t=await(await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/app\.js\?v=(\d+)/)?.[1];
     if(v&&+v>+MINE&&!C&&sessionStorage.getItem('mira.up')!==v){sessionStorage.setItem('mira.up',v);location.replace(location.pathname+'?v='+v)}}catch{}
 }
