@@ -11,9 +11,8 @@ button{cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
 #sky{display:none}
 #sky,#body,.shade{position:fixed;inset:0;width:100%;height:100%}
 #body{opacity:0;transition:opacity 1.8s ease .1s}#body.on{opacity:1}#body canvas{display:block;position:absolute}#body{overflow:hidden;background:#17100e}
-#body .room{inset:0;width:100%;height:100%;filter:blur(26px) brightness(.62) saturate(.9);transform:scale(1.25)}
-#body .her{transform-origin:50% 30%;will-change:transform;filter:contrast(1.03) saturate(1.04)}
-#body .her.wide{-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+#body .room{left:44%;top:44%;width:12%;height:12%;filter:blur(3px) brightness(.62);transform:scale(10)}
+#body .her{transform-origin:50% 30%;will-change:transform}
 .shade{pointer-events:none;background:linear-gradient(to bottom,rgba(22,5,8,.62),rgba(22,5,8,.22) 11%,transparent 20%),linear-gradient(to top,rgba(22,5,8,.96),rgba(22,5,8,.74) 20%,rgba(22,5,8,.18) 42%,transparent 54%)}
 
 header{position:fixed;top:max(22px,calc(env(safe-area-inset-top) + 8px));left:max(26px,env(safe-area-inset-left));right:26px;display:flex;align-items:baseline;gap:14px;pointer-events:none}

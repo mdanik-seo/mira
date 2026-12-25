@@ -1,5 +1,5 @@
 // Mira: a personal English speaking partner. No server, no database: everything stays in this browser.
-import {makeBody} from './lib/face.js?v=6';
+import {makeBody} from './lib/face.js?v=8';
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mira.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mira.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('mira.'+k)}catch{}}};
 
