@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mira</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mira">
+<meta name="theme-color" content="#0b343a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="body" role="img" aria-label="Mira, a robot woman"></div>
+<div class="scrim" aria-hidden="true"></div>
+
+<header><h1 id="name">Mira</h1><p id="role"></p></header>
+
+<main>
+  <p id="fix" aria-live="polite"></p>
+  <p id="cap" aria-live="polite">Waking up...</p>
+  <form id="keybox" hidden>
+    <p>One time only: get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, then paste it here. It stays in this browser and goes only to Google.</p>
+    <div><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" aria-label="API key"><button>Save</button></div>
+  </form>
+  <button id="call" disabled>Talk to me</button>
+</main>
+
+<footer id="credit">3D: <a href="https://avaturn.me" target="_blank" rel="noopener">Avaturn</a>, <a href="https://github.com/met4citizen/TalkingHead" target="_blank" rel="noopener">TalkingHead</a></footer>
+
+<script>if(location.protocol==='file:')document.getElementById('cap').textContent='This page has to be opened from a website, such as GitHub Pages, not straight from the file.'</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

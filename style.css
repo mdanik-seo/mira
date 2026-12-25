@@ -1,0 +1,34 @@
+:root{color-scheme:dark;--deep:#0b343a;--mid:#1d5f5c;--cream:#fff3e6;--coral:#ff8a66;--glow:#7df3e5;--ink:#10282b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--cream);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+
+#sky,#body,.scrim{position:fixed;inset:0;width:100%;height:100%}
+#body{opacity:0;transition:opacity 1.2s}#body.on{opacity:1}
+#body canvas{display:block}
+.scrim{pointer-events:none;background:linear-gradient(to top,rgba(6,28,32,.94),rgba(6,28,32,.66) 22%,transparent 46%)}
+
+header{position:fixed;top:max(18px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left));right:20px;pointer-events:none}
+h1{font-size:32px;line-height:1;font-weight:800}
+#role{font-weight:600;color:var(--glow);overflow-wrap:anywhere}
+main{position:fixed;inset:auto 0 0;padding:0 20px max(26px,env(safe-area-inset-bottom));display:grid;gap:14px;justify-items:center;text-align:center}
+#cap{max-width:42ch;font-size:20px;line-height:1.4;font-weight:600;text-wrap:balance;overflow-wrap:anywhere}
+#cap.me{color:var(--glow)}
+#fix{font-size:21px;line-height:1.3;font-weight:800;color:#ffc2aa;max-width:36ch;text-wrap:balance;transition:opacity .5s}
+#fix:empty{display:none}#fix.go{opacity:0}
+#call{background:var(--coral);color:#2a0f06;font-size:22px;font-weight:800;border-radius:99px;min-height:62px;padding:10px 42px}
+#call:disabled{opacity:.55;cursor:default}
+#call.end{background:rgba(6,28,32,.7);color:var(--cream);font-size:18px;font-weight:600;min-height:50px;padding:8px 30px}
+#keybox{display:grid;gap:12px;max-width:440px;width:100%}
+#keybox div{display:flex;gap:8px}
+#keybox input{flex:1;background:rgba(6,28,32,.85);border:2px solid var(--glow);border-radius:14px;padding:8px 16px;min-height:50px}
+#keybox button{background:var(--cream);color:var(--ink);font-weight:800;border-radius:14px;padding:8px 22px}
+a{color:inherit;font-weight:600;overflow-wrap:anywhere}
+#credit{position:fixed;right:20px;top:max(20px,env(safe-area-inset-top));max-width:200px;font-size:13px;line-height:1.35;text-align:right;color:rgba(255,243,230,.72)}
+.calling #credit{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
