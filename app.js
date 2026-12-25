@@ -1,20 +1,21 @@
 // Mira: a personal English speaking partner. No server, no database: everything stays in this browser.
-import {makeBody} from './lib/body.js';
+import {makeBody} from './lib/body.js?v=3';
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mira.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mira.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('mira.'+k)}catch{}}};
 
 /* ---------- name, voice, pace: he changes these by asking her ---------- */
-const S=Object.assign({name:'Mira',voice:'Sulafat',pace:'normal',wait:'1200'},store.get('set',{}));
+const S=Object.assign({name:'Mira',voice:'Sulafat',pace:'normal',wait:'1200',accent:'american'},store.get('set',{}));
 const VOICES={warm:'Sulafat',breezy:'Aoede',lively:'Leda',soft:'Achernar',firm:'Kore'},WAITS={short:'700',normal:'1200',long:'2000'};
 $('name').textContent=S.name;
 const IDLE="Tell me what's on your mind, or who you want me to be.";
 
 /* ---------- who she is ---------- */
+const ACC={american:'a natural General American one',british:'a modern, relaxed British one',australian:'an easy Australian one'};
 const PACE={slow:'Speak slowly and clearly, with simple everyday words.',normal:'Speak at a relaxed, natural pace.',native:'Speak at full native speed, with contractions, idioms and phrasal verbs.'};
 function prompt(){
   const mem=store.get('mem',[]),book=store.get('book',[]).slice(0,8),hook=store.get('hook',''),last=store.get('hist',[])[0];
   const days=last?Math.floor((Date.now()-last.id)/864e5):-1;
-  return `You are ${S.name}, a robot woman with a real personality, on a video call. The person calling is an adult man from Bangladesh. You are his private speaking partner: he wants to become truly fluent in English by talking with someone he enjoys talking to. This is not a class and there is no syllabus. He decides what you talk about and who you are.
+  return `You are ${S.name}, a woman with a real personality who happens to be an AI, on a video call. The person calling is an adult man from Bangladesh. You are his private speaking partner: he wants to become truly fluent in English by talking with someone he enjoys talking to. This is not a class and there is no syllabus. He decides what you talk about and who you are.
 
 HOW YOU TALK
 - Like a real person on a call: contractions, little reactions ("oh no", "wait, what?", "mm"), laughs, half-finished thoughts, teasing, changes of tone. Never like a teacher, a chatbot or customer support.
@@ -23,6 +24,8 @@ HOW YOU TALK
 - If he answers with one or two words, pull more out of him.
 - If he searches for a word, wait. If he says something in Bangla, give him the natural English for it, let him say it, and go on.
 - Always speak English. ${PACE[S.pace]}
+- Your own accent is ${ACC[S.accent]}. Keep it steady, with real rhythm: stressed words long, small words swallowed, words linked together. Characters may have a different accent if he asks.
+- Help him pick that sound up. When a word or a line of his sounds flat or is hard to follow, say it the way a native would, point to the one thing that matters (the stress, the linking, the th, v and w), and let him copy you. Only now and then, never as a drill unless he wants one.
 
 BECOMING SOMEONE ELSE
 - He can turn you into anyone: his ex, a jealous friend, a rude client, a cold interviewer, a landlord, a stranger on a train, someone he needs to confront. The moment he asks, call become() and be that person completely: their attitude, history, voice and grudges. Good, bad or unfair, play it so it feels real. Do not soften a difficult character, and do not keep stepping out to comment.
@@ -39,7 +42,7 @@ FIXING HIS ENGLISH
 - When he gets something right that he used to get wrong, notice it.
 
 HE HAS NO MENU
-There are no buttons or settings, only you. If he asks you to slow down, speed up, give him more time to think, change your voice or take a new name, do it and call settings(). If he asks you to forget something, call forget(). If he asks what you remember or which mistakes he makes, just tell him.
+There are no buttons or settings, only you. If he asks you to slow down, speed up, give him more time to think, change your voice or accent, or take a new name, do it and call settings(). If he asks you to forget something, call forget(). If he asks what you remember or which mistakes he makes, just tell him.
 
 FEELING REAL
 - Call express() whenever your feeling changes, so your face matches your voice. Do it silently and often.
@@ -62,7 +65,7 @@ const TOOLS=[
   {name:'become',description:'Switch to a character he asked for, or back to yourself.',parameters:{type:'OBJECT',properties:{character:str('Who you are now, 1 to 4 words, or "yourself"')},required:['character']}},
   {name:'remember',description:'Save one lasting fact about his real life.',parameters:{type:'OBJECT',properties:{fact:str('One short sentence')},required:['fact']}},
   {name:'forget',description:'Delete saved facts he wants forgotten.',parameters:{type:'OBJECT',properties:{about:str('One key word that appears in the saved fact, or "everything"')},required:['about']}},
-  {name:'settings',description:'Change how you talk when he asks. A new voice starts from the next call.',parameters:{type:'OBJECT',properties:{pace:{type:'STRING',enum:['slow','normal','native']},thinking_time:{type:'STRING',enum:['short','normal','long']},voice:{type:'STRING',enum:['warm','breezy','lively','soft','firm']},name:str('Your new name')}}}];
+  {name:'settings',description:'Change how you talk when he asks. A new voice starts from the next call.',parameters:{type:'OBJECT',properties:{pace:{type:'STRING',enum:['slow','normal','native']},thinking_time:{type:'STRING',enum:['short','normal','long']},accent:{type:'STRING',enum:['american','british','australian']},voice:{type:'STRING',enum:['warm','breezy','lively','soft','firm']},name:str('Your new name')}}}];
 // Tried in order until one is accepted; the winner is remembered.
 const ROUTES=[['gemini-3.8-live',2],['gemini-3.8-live',1],['gemini-4-live',1],['gemini-live-1',1],['gemini-3.8-live',0]];
 const TEXT=['gemini-3.6-flash','gemini-flash-latest'];
@@ -75,7 +78,7 @@ function use(c,f){
   if(f.name==='become'){const w=String(a.character||'');c.role=/yourself|mira/i.test(w)||w.toLowerCase()===S.name.toLowerCase()?'':w;$('role').textContent=c.role?'as '+c.role:''}
   if(f.name==='remember'&&a.fact)addMem([String(a.fact)]);
   if(f.name==='forget'&&a.about){const w=String(a.about).toLowerCase();store.set('mem',w==='everything'?[]:store.get('mem',[]).filter(m=>!m.toLowerCase().includes(w)));if(w==='everything'){store.del('hook');store.del('book')}c.forgot.push(w)}
-  if(f.name==='settings'){if(PACE[a.pace])S.pace=a.pace;if(WAITS[a.thinking_time])S.wait=WAITS[a.thinking_time];if(VOICES[a.voice])S.voice=VOICES[a.voice];if(a.name)S.name=String(a.name).slice(0,20);store.set('set',S);$('name').textContent=S.name}
+  if(f.name==='settings'){if(PACE[a.pace])S.pace=a.pace;if(WAITS[a.thinking_time])S.wait=WAITS[a.thinking_time];if(VOICES[a.voice])S.voice=VOICES[a.voice];if(ACC[a.accent])S.accent=a.accent;if(a.name)S.name=String(a.name).slice(0,20);store.set('set',S);$('name').textContent=S.name}
 }
 let fixT;
 function showFix(m){const e=$('fix');e.textContent=m.better;e.className='';clearTimeout(fixT);fixT=setTimeout(()=>{e.className='go';setTimeout(()=>{if(e.className==='go')e.textContent=''},500)},9000)}
@@ -176,7 +179,7 @@ setInterval(()=>{if(C&&!C.src.size)body?.look(3500)},1000);
 /* ---------- after the call: she quietly updates what she knows, nothing is shown ---------- */
 async function review(h,forgot){
   const o=k=>({type:'OBJECT',properties:Object.fromEntries(k.map(x=>[x,{type:'STRING'}])),required:k}),arr=items=>({type:'ARRAY',items});
-  const text=`Below is a spoken English practice call. ME is a Bangladeshi man learning English. AI is ${S.name}, his robot friend, who may have been acting a character he asked for. The text came from speech recognition, so ignore punctuation, capitals and obvious mis-hearings. Write everything in English.
+  const text=`Below is a spoken English practice call. ME is a Bangladeshi man learning English. AI is ${S.name}, his AI friend, who may have been acting a character he asked for. The text came from speech recognition, so ignore punctuation, capitals and obvious mis-hearings. Write everything in English.
 - mistakes: up to 6 real, useful ones from ME's lines. said = his words, better = the fluent version, why = very short reason. Do not invent any. Leave out these, already noted: ${JSON.stringify(h.fixes.map(f=>f.better))}
 - facts: lasting facts he told about his real life, short sentences. Nothing from an acted scene.${forgot.length?` Nothing about: ${forgot.join(', ')}.`:''} Never include health, money, passwords or ID details. Often empty.
 - hook: one or two sentences for how ${S.name} should open the next call: continue her own small story, or follow up on something he said he would do.
@@ -204,7 +207,7 @@ needKey();
   let W,H,last=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const size=()=>{W=cv.width=Math.min(900,innerWidth);H=cv.height=Math.round(W*innerHeight/innerWidth);paint(0)};
   function paint(t){
-    let k=g.createLinearGradient(0,0,0,H);k.addColorStop(0,'#0a2c33');k.addColorStop(.42,'#1d5a5b');k.addColorStop(.66,'#a8644f');k.addColorStop(.78,'#3b3a3d');k.addColorStop(1,'#0a2226');g.fillStyle=k;g.fillRect(0,0,W,H);
+    let k=g.createLinearGradient(0,0,0,H);k.addColorStop(0,'#0c1f26');k.addColorStop(.40,'#1d4348');k.addColorStop(.64,'#8a5a46');k.addColorStop(.78,'#33302f');k.addColorStop(1,'#0b1a1d');g.fillStyle=k;g.fillRect(0,0,W,H);
     const M=Math.max(W,H*.7);
     for(const l of lights){const r=l.r*M,x=l.x*W,y=l.y*H,a=l.a*(.8+.2*Math.sin(t/1700+l.p));k=g.createRadialGradient(x,y,r*.1,x,y,r);k.addColorStop(0,`rgba(${l.c},${a*.75})`);k.addColorStop(.82,`rgba(${l.c},${a})`);k.addColorStop(1,`rgba(${l.c},0)`);g.fillStyle=k;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
     // blurred window frame

@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--deep:#0b343a;--mid:#1d5f5c;--cream:#fff3e6;--coral:#ff8a66;--glow:#7df3e5;--ink:#10282b}
+:root{color-scheme:dark;--deep:#0c2228;--mid:#1d5f5c;--cream:#fff3e6;--coral:#ff8a66;--glow:#7df3e5;--ink:#10282b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--deep);color:var(--cream);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
