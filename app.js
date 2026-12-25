@@ -319,3 +319,12 @@ makeBody($('body'),out,p=>{$('load').firstChild.style.width=Math.round(p*100)+'%
   body=window.mira=b;$('body').classList.add('on');$('load').classList.add('done');b.intro();$('call').disabled=false;if(!C)cap(idle());
   b.look(5000);const fit=()=>b.fit(innerWidth/innerHeight);fit();addEventListener('resize',fit);
 }).catch(e=>{console.error(e);$('load').classList.add('done');$('call').disabled=false;cap('My video did not load on this device, but we can still talk.')});
+
+/* ---------- always the newest version: checks when he comes back, never during a call ---------- */
+const MINE=new URL(import.meta.url).searchParams.get('v');
+async function fresh(){
+  if(C||document.hidden||!$('paper').hidden||$('key').value)return;
+  try{const t=await(await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/app\.js\?v=(\d+)/)?.[1];
+    if(v&&+v>+MINE&&!C&&sessionStorage.getItem('mira.up')!==v){sessionStorage.setItem('mira.up',v);location.replace(location.pathname+'?v='+v)}}catch{}
+}
+document.addEventListener('visibilitychange',()=>setTimeout(fresh,400));setTimeout(fresh,3000);setInterval(fresh,10*60e3);
