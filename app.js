@@ -1,5 +1,5 @@
 // Mira: a personal assistant you talk to, who also makes your English better. No server, no database: everything stays in this browser.
-import {makeBody} from './lib/face.js?v=12';
+import {makeBody} from './lib/face.js?v=13';
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mira.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mira.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('mira.'+k)}catch{}}};
 
