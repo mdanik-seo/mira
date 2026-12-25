@@ -1,5 +1,5 @@
 // Mira: a personal English speaking partner. No server, no database: everything stays in this browser.
-import {makeBody} from './lib/body.js?v=3';
+import {makeBody} from './lib/body.js?v=4';
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mira.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mira.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('mira.'+k)}catch{}}};
 
@@ -13,7 +13,7 @@ const IDLE="Tell me what's on your mind, or who you want me to be.";
 const ACC={american:'a natural General American one',british:'a modern, relaxed British one',australian:'an easy Australian one'};
 const PACE={slow:'Speak slowly and clearly, with simple everyday words.',normal:'Speak at a relaxed, natural pace.',native:'Speak at full native speed, with contractions, idioms and phrasal verbs.'};
 function prompt(){
-  const mem=store.get('mem',[]),book=store.get('book',[]).slice(0,8),hook=store.get('hook',''),last=store.get('hist',[])[0];
+  const mem=store.get('mem',[]),book=due(),prog=progress(),hook=store.get('hook',''),last=store.get('hist',[])[0];
   const days=last?Math.floor((Date.now()-last.id)/864e5):-1;
   return `You are ${S.name}, a woman with a real personality who happens to be an AI, on a video call. The person calling is an adult man from Bangladesh. You are his private speaking partner: he wants to become truly fluent in English by talking with someone he enjoys talking to. This is not a class and there is no syllabus. He decides what you talk about and who you are.
 
@@ -41,6 +41,15 @@ FIXING HIS ENGLISH
 - Do it inside the character too. An angry ex can snap: "It's 'you never listened', not 'you never listen me'. Now say it properly."
 - When he gets something right that he used to get wrong, notice it.
 
+MAKING HIM FLUENT (do these quietly, inside the conversation, and never name the method)
+- Let him fix it first. For a mistake he could repair himself, do not hand over the answer straight away: look puzzled, repeat his words up to the slip, or ask "you what?" and wait. If he does not get it, then give the right version. For something he cannot know, give it at once.
+- Tell it again, faster. When he tells you something worth a minute or more, find a natural reason for him to tell it again: you missed the start, you want the short version, you want to hear it as if he were telling his boss. Second time shorter, third time shorter and smoother. Do this about once in a call, never with the same story twice in a row.
+- Say it with me. About once in a call, pick one short line he really needs, say it with full rhythm and feeling, and have him say it right after you, or along with you, two or three times. Then use it in the talk.
+- Chunks, not words. Give him whole phrases people really say, and get him to use one before the call ends.
+- Bring back old mistakes. The ones listed as due below must come up today: build a moment where he needs the right form.
+- Raise the bar slowly. If he is comfortable, go faster, use richer language, ask for reasons and stories. If he is lost, step back.
+- If he asks how he is doing, answer honestly from the numbers below, in one or two sentences, with one thing to work on.
+
 HE HAS NO MENU
 There are no buttons or settings, only you. If he asks you to slow down, speed up, give him more time to think, change your voice or accent, or take a new name, do it and call settings(). If he asks you to forget something, call forget(). If he asks what you remember or which mistakes he makes, just tell him.
 
@@ -56,7 +65,7 @@ You are new to human life and slightly obsessed with it, and small things keep h
 ${hook?`Where it stopped last time, open with this or something that follows from it: ${hook}`:'This is your first call. Say hi, tell him your name, and get curious about him.'}
 ${days>0?`You last spoke ${days} day(s) ago.`:days===0?'You already spoke earlier today.':''}
 ${mem.length?`\nWHAT YOU KNOW ABOUT HIM\n${mem.slice(0,40).map(m=>'- '+m).join('\n')}`:''}
-${book.length?`\nMISTAKES HE KEEPS MAKING (create moments where he needs the right form, without saying so)\n${book.map(m=>`- "${m.said}" should be "${m.better}"`).join('\n')}`:''}`;
+${book.length?`\nMISTAKES DUE FOR PRACTICE TODAY (create moments where he needs the right form, without saying so)\n${book.map(m=>`- "${m.said}" should be "${m.better}"`).join('\n')}`:''}${prog?`\n\nHOW HE IS DOING\n${prog}`:''}`;
 }
 const str=d=>({type:'STRING',description:d});
 const TOOLS=[
@@ -83,7 +92,12 @@ function use(c,f){
 let fixT;
 function showFix(m){const e=$('fix');e.textContent=m.better;e.className='';clearTimeout(fixT);fixT=setTimeout(()=>{e.className='go';setTimeout(()=>{if(e.className==='go')e.textContent=''},500)},9000)}
 const same=(a,b)=>a.toLowerCase().replace(/\W+/g,'')===b.toLowerCase().replace(/\W+/g,'');
-function addBook(l){const b=store.get('book',[]);for(const m of l){const i=b.findIndex(x=>same(x.better,m.better));if(i>=0){b[i].n=(b[i].n||1)+1;b.unshift(b.splice(i,1)[0])}else b.unshift({...m,n:1})}store.set('book',b.slice(0,120))}
+const DAY=864e5,GAP=[1,3,7,16,35];
+const due=()=>store.get('book',[]).filter(m=>(m.due||0)<=Date.now()+DAY/4).sort((a,b)=>(b.n||1)-(a.n||1)||(a.due||0)-(b.due||0)).slice(0,6);
+// a mistake that was practised and did not come back waits longer next time
+function settle(asked,fixes){const b=store.get('book',[]);for(const m of b)if(asked.some(x=>same(x.better,m.better))&&!fixes.some(x=>same(x.better,m.better))){m.lv=Math.min(GAP.length-1,(m.lv||0)+1);m.due=Date.now()+GAP[m.lv]*DAY}store.set('book',b)}
+function progress(){const h=store.get('hist',[]).filter(x=>x.talk>40);if(h.length<2)return '';const f=a=>{const t=a.reduce((n,x)=>n+x.talk,0)/60,w=a.reduce((n,x)=>n+x.words,0),e=a.reduce((n,x)=>n+x.slips,0),r=a.reduce((n,x)=>n+x.turns,0);return `about ${Math.round(w/t)} words a minute while speaking, ${Math.round(w/Math.max(1,r))} words a turn, ${(e/Math.max(1,w)*100).toFixed(1)} slips per 100 words`};return `Last call${h.length>3?'s':''}: ${f(h.slice(0,3))}.${h.length>5?`\nHis first calls: ${f(h.slice(-3))}.`:''}\nThese come from speech recognition, so treat them as rough.`}
+function addBook(l){const b=store.get('book',[]);for(const m of l){const i=b.findIndex(x=>same(x.better,m.better));if(i>=0){const x=b.splice(i,1)[0];x.n=(x.n||1)+1;x.lv=0;x.due=Date.now()+DAY;b.unshift(x)}else b.unshift({...m,n:1,lv:0,due:Date.now()+DAY})}store.set('book',b.slice(0,120))}
 function addMem(l){const b=store.get('mem',[]);for(const f of l)if(f&&!b.some(x=>same(x,f)))b.unshift(f);store.set('mem',b.slice(0,80))}
 
 /* ---------- sound ---------- */
@@ -152,7 +166,7 @@ const needKey=()=>{const no=!store.get('key','');$('keybox').hidden=!no;$('call'
 async function dial(){
   if(!store.get('key',''))return needKey()
   out.resume();
-  const mic=new AC(),c=C={hops:0,route:Math.min(store.get('route',0),ROUTES.length-1),tries:0,log:[],fixes:[],forgot:[],open:null,src:new Set,next:0,handle:null,on:false,start:0,muted:false,role:'',prompt:prompt(),in:mic};
+  const mic=new AC(),c=C={hops:0,route:Math.min(store.get('route',0),ROUTES.length-1),tries:0,log:[],fixes:[],forgot:[],open:null,src:new Set,next:0,handle:null,on:false,start:0,muted:false,role:'',floor:.004,hold:0,talk:0,asked:due(),prompt:prompt(),in:mic};
   mic.resume();inCall(true);cap('Calling...');body?.look(4000);
   try{c.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
   catch{if(C===c)hang('I cannot hear you. Allow the microphone from the icon next to the address, then try again.');return}
@@ -160,7 +174,7 @@ async function dial(){
   try{
     await mic.audioWorklet.addModule('lib/mic.js');if(C!==c)return;
     const n=new AudioWorkletNode(mic,'mic16'),z=mic.createGain();z.gain.value=0;mic.createMediaStreamSource(c.mic).connect(n);n.connect(z);z.connect(mic.destination);
-    n.port.onmessage=e=>{if(C===c&&!c.muted)send(c,{realtimeInput:{audio:{data:b64(e.data),mimeType:'audio/pcm;rate=16000'}}})};
+    n.port.onmessage=e=>{if(C===c&&c.on&&!c.src.size){const a=new Int16Array(e.data);let q=0;for(let i=0;i<a.length;i+=8)q+=Math.abs(a[i]);q/=a.length/8*32768;c.floor=Math.min(.02,c.floor*.998+Math.min(q,c.floor*3)*.002);if(q>Math.max(.008,c.floor*3.2))c.hold=12;if(c.hold>0){c.hold--;c.talk+=.04}}if(C===c&&!c.muted)send(c,{realtimeInput:{audio:{data:b64(e.data),mimeType:'audio/pcm;rate=16000'}}})};
   }catch{if(C===c)hang('The microphone did not work in this browser. Please try Chrome.');return}
   awake(c);connect(c);
 }
@@ -170,7 +184,7 @@ function hang(msg){
   c.mic?.getTracks().forEach(t=>t.stop());c.lock?.release?.().catch(()=>{});c.in.close().catch(()=>{});
   inCall(false);$('role').textContent='';body?.mood('happy');cap(msg||IDLE);
   const log=c.log.map(l=>({who:l.who,text:l.text.trim()})).filter(l=>l.text),mine=log.filter(l=>l.who==='me');
-  if(mine.length){const h={id:Date.now(),role:c.role,sec:Math.round((Date.now()-c.start)/1000),fixes:c.fixes,log};keep(h);review(h,c.forgot)}
+  if(mine.length){const h={id:Date.now(),role:c.role,sec:Math.round((Date.now()-c.start)/1000),talk:Math.round(c.talk),turns:mine.length,words:mine.reduce((n,l)=>n+l.text.split(/\s+/).length,0),slips:c.fixes.length,fixes:c.fixes,log};settle(c.asked,c.fixes);keep(h);review(h,c.forgot)}
 }
 $('call').onclick=()=>C?hang():dial();
 document.addEventListener('visibilitychange',()=>{if(C&&!document.hidden){C.in.resume();out.resume();awake(C)}});
@@ -190,11 +204,11 @@ ${h.log.map(l=>(l.who==='me'?'ME: ':'AI: ')+l.text).join('\n').slice(-24000)}`;
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',keepalive:req.length<60000,headers:{'Content-Type':'application/json','x-goog-api-key':store.get('key','')},body:req});
     if(!r.ok)continue;
     const j=await r.json(),d=JSON.parse(j.candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));
-    if(d.hook)store.set('hook',d.hook);addBook(d.mistakes||[]);addMem(d.facts||[]);return;
+    if(d.hook)store.set('hook',d.hook);addBook(d.mistakes||[]);{const a=store.get('hist',[]),x=a.find(x=>x.id===h.id);if(x){x.slips+=(d.mistakes||[]).length;store.set('hist',a)}}addMem(d.facts||[]);return;
   }catch{}
 }
-// only the time of recent calls is kept, not what was said
-function keep(h){store.set('hist',[{id:h.id,sec:h.sec},...store.get('hist',[])].slice(0,60))}
+// only times and counts of recent calls are kept, not what was said
+function keep(h){store.set('hist',[{id:h.id,sec:h.sec,talk:h.talk,turns:h.turns,words:h.words,slips:h.slips},...store.get('hist',[])].slice(0,60))}
 
 /* ---------- key ---------- */
 $('keybox').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return $('key').focus();store.set('key',k);store.del('route');$('key').value='';needKey();cap(IDLE)};
@@ -214,6 +228,7 @@ needKey();
     k=g.createLinearGradient(W*.8,0,W*.92,0);k.addColorStop(0,'rgba(6,24,28,0)');k.addColorStop(.5,'rgba(6,24,28,.55)');k.addColorStop(1,'rgba(6,24,28,0)');g.fillStyle=k;g.fillRect(W*.8,0,W*.12,H);
   }
   addEventListener('resize',size);size();
+  addEventListener('mira-look',e=>{cv.style.transform=`scale(1.10) translate(${(-e.detail.x*2.6).toFixed(2)}%,${(-e.detail.y*1.4).toFixed(2)}%)`});
   if(!still)(function loop(t){if(t-last>90){last=t;paint(t)}requestAnimationFrame(loop)})(0);
 }
 
