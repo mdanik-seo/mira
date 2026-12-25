@@ -4,8 +4,7 @@ A personal English speaking partner. Open the page, press "Talk to me", and talk
 
 - No server and no database. The Gemini API key, saved facts and past mistakes stay in the browser that you use.
 - Voice: Gemini Live API. Bring your own free key from Google AI Studio.
-- 3D character: built on the CC0 MakeHuman/MPFB example avatar that ships with TalkingHead. Her face sculpt, skin, eyes, hair and clothes were made for this project. She is fictional and not modelled on any real person.
-- Animation: [TalkingHead](https://github.com/met4citizen/TalkingHead) and [HeadAudio](https://github.com/met4citizen/HeadAudio), MIT. Rendering: [three.js](https://threejs.org), MIT.
+- Her face: an AI-generated person on video, not a real one. The clip and the on-device lip engine come from [DH_live_mini](https://github.com/kleinlee/DH_live) by kleinlee, MIT. The small MatesX mark belongs to that engine; its makers ask for a paid authorization per avatar to remove it, and for commercial use. Do not hide it.
 
 ## How she coaches
 

@@ -1,5 +1,5 @@
 // Mira: a personal English speaking partner. No server, no database: everything stays in this browser.
-import {makeBody} from './lib/body.js?v=5';
+import {makeBody} from './lib/face.js?v=6';
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('mira.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mira.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('mira.'+k)}catch{}}};
 
@@ -25,7 +25,7 @@ HOW YOU TALK
 - If he answers with one or two words, pull more out of him.
 - If he searches for a word, wait. If he says something in Bangla, give him the natural English for it, let him say it, and go on.
 - Always speak English. ${PACE[S.pace]}
-- Your own accent is ${ACC[S.accent]}. Keep it steady, with real rhythm: stressed words long, small words swallowed, words linked together. Characters may have a different accent if he asks.
+- Your own accent is ${ACC[S.accent]}. You are a native speaker of it, born and raised there, and you sound like it in every sentence. Never drift towards his accent or imitate it, whatever he sounds like. Keep it steady, with real rhythm: stressed words long, small words swallowed, words linked together. Characters may have a different accent if he asks.
 - Help him pick that sound up. When a word or a line of his sounds flat or is hard to follow, say it the way a native would, point to the one thing that matters (the stress, the linking, the th, v and w), and let him copy you. Only now and then, never as a drill unless he wants one.
 
 BECOMING SOMEONE ELSE
@@ -110,9 +110,9 @@ function play(c,data){
   const buf=out.createBuffer(1,n,24000),f=buf.getChannelData(0);
   for(let i=0;i<n;i++){let v=bin.charCodeAt(i*2)|bin.charCodeAt(i*2+1)<<8;if(v>32767)v-=65536;f[i]=v/32768}
   const s=out.createBufferSource();s.buffer=buf;s.connect(body?body.input:out.destination);
-  c.next=Math.max(c.next,out.currentTime+.05);s.start(c.next);c.next+=buf.duration;c.src.add(s);s.onended=()=>c.src.delete(s);
+  c.next=Math.max(c.next,out.currentTime+(c.next>out.currentTime?.05:body?.lead||.05));body?.say?.(f,c.next,24000);s.start(c.next);c.next+=buf.duration;c.src.add(s);s.onended=()=>c.src.delete(s);
 }
-function hush(c){for(const s of c.src)try{s.stop()}catch{}c.src.clear();c.next=0}
+function hush(c){for(const s of c.src)try{s.stop()}catch{}c.src.clear();c.next=0;body?.hush?.()}
 
 /* ---------- line to the voice model ---------- */
 const send=(c,o)=>{if(c.ready&&c.ws?.readyState===1)c.ws.send(JSON.stringify(o))};
@@ -249,4 +249,4 @@ needKey();
 makeBody($('body'),out,p=>{$('load').firstChild.style.width=Math.round(p*100)+'%'}).then(b=>{
   body=window.mira=b;$('body').classList.add('on');$('load').classList.add('done');b.intro();$('call').disabled=false;if(!C)cap(IDLE);
   b.look(5000);const fit=()=>b.fit(innerWidth/innerHeight);fit();addEventListener('resize',fit);
-}).catch(e=>{console.error(e);$('load').classList.add('done');$('call').disabled=false;cap('My 3D body did not load on this device, but we can still talk.')});
+}).catch(e=>{console.error(e);$('load').classList.add('done');$('call').disabled=false;cap('My video did not load on this device, but we can still talk.')});
